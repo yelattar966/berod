@@ -24,7 +24,7 @@
   const statusEl = document.getElementById('status');
   const startBtn = document.getElementById('start');
   const endBtn = document.getElementById('end');
-  const TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTYxMTQ0ODUsIm5iZiI6MTc5NjEwNjY4NSwiaWF0IjoxNzk2MTA2Njg1LCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF9mYzZjM2M3MDNlMDRkYzM5Y2NlZWZlODUzYmQiLCJpbnN0IjoiaS0wNDRlOTI4ODc5NjZkOWRkOCJ9.NLYanD1rO6d7hwdNIJLBlKNWn4rQxYTpTS1emaqAONc';
+  const TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTYxMjkxODgsIm5iZiI6MTc5NjEyMTM4OCwiaWF0IjoxNzk2MTIxMzg4LCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF9hOTE4MzA0ZTNlNGQyNDZmNmM5ZGFlMmRmMTYiLCJpbnN0IjoiaS0wYWQ3MTU2MDI2OTcwODYxNSJ9.UW4MoITXSDCM0AQLgwmtX2rxLOdxJtXKA48HzjGG_V8';
   function setStatus(t) { statusEl.textContent = t; }
   window.addEventListener('error', function(e) { setStatus('خطأ: ' + (e.message || 'غير معروف')); });
   let room = null;
