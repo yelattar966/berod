@@ -19,23 +19,44 @@
 <button id="start">ابدأ المكالمة</button>
 <button id="end" class="end">إنهاء المكالمة</button>
 <div id="status">جاهز</div>
-<script src="https://cdn.jsdelivr.net/npm/retell-client-js-sdk@2.0.7/dist/retell-client-js-sdk.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.0/dist/livekit-client.umd.min.js"></script>
 <script>
   const statusEl = document.getElementById('status');
   const startBtn = document.getElementById('start');
   const endBtn = document.getElementById('end');
-  const client = new RetellWebClient();
-  client.on('call_started', () => { statusEl.textContent = 'المكالمة شغالة… اتكلم'; startBtn.style.display='none'; endBtn.style.display='inline-block'; });
-  client.on('call_ended', () => { statusEl.textContent = 'المكالمة خلصت'; endBtn.style.display='none'; startBtn.style.display='inline-block'; });
-  client.on('agent_start_talking', () => { statusEl.textContent = 'الوكيل بيتكلم…'; });
-  client.on('agent_stop_talking', () => { statusEl.textContent = 'دورك تتكلم'; });
-  client.on('error', (e) => { statusEl.textContent = 'حصل خطأ: ' + (e && e.message ? e.message : e); });
-  startBtn.onclick = async () => {
-    statusEl.textContent = 'بيتصل…';
-    try { await client.startCall({ accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTYxMTQ0ODUsIm5iZiI6MTc5NjEwNjY4NSwiaWF0IjoxNzk2MTA2Njg1LCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF9mYzZjM2M3MDNlMDRkYzM5Y2NlZWZlODUzYmQiLCJpbnN0IjoiaS0wNDRlOTI4ODc5NjZkOWRkOCJ9.NLYanD1rO6d7hwdNIJLBlKNWn4rQxYTpTS1emaqAONc' }); }
-    catch (e) { statusEl.textContent = 'ما قدرش يبدأ: ' + (e && e.message ? e.message : e); }
+  const TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTYxMTQ0ODUsIm5iZiI6MTc5NjEwNjY4NSwiaWF0IjoxNzk2MTA2Njg1LCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF9mYzZjM2M3MDNlMDRkYzM5Y2NlZWZlODUzYmQiLCJpbnN0IjoiaS0wNDRlOTI4ODc5NjZkOWRkOCJ9.NLYanD1rO6d7hwdNIJLBlKNWn4rQxYTpTS1emaqAONc';
+  function setStatus(t) { statusEl.textContent = t; }
+  window.addEventListener('error', function(e) { setStatus('خطأ: ' + (e.message || 'غير معروف')); });
+  let room = null;
+  startBtn.onclick = async function() {
+    setStatus('بيتصل…');
+    try {
+      const LK = window.LivekitClient;
+      if (!LK) { setStatus('مكتبة الاتصال ما حملتش — جرب تفتح اللينك في كروم'); return; }
+      room = new LK.Room();
+      room.on(LK.RoomEvent.TrackSubscribed, function(track) {
+        if (track.kind === LK.Track.Kind.Audio) {
+          const el = track.attach();
+          el.style.display = 'none';
+          document.body.appendChild(el);
+          setStatus('الوكيل بيكلمك دلوقتي… رد عليه');
+        }
+      });
+      room.on(LK.RoomEvent.Disconnected, function() {
+        setStatus('المكالمة خلصت');
+        endBtn.style.display = 'none';
+        startBtn.style.display = 'inline-block';
+      });
+      await room.connect('wss://retell-ai-4ihahnq7.livekit.cloud', TOKEN);
+      await room.localParticipant.setMicrophoneEnabled(true);
+      setStatus('المكالمة شغالة… الوكيل هيبدأ الكلام');
+      startBtn.style.display = 'none';
+      endBtn.style.display = 'inline-block';
+    } catch (e) {
+      setStatus('ما قدرش يبدأ: ' + (e && e.message ? e.message : e));
+    }
   };
-  endBtn.onclick = () => client.stopCall();
+  endBtn.onclick = function() { if (room) room.disconnect(); };
 </script>
 </body>
 </html>
