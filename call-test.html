@@ -59,7 +59,7 @@
         setStatus('حصل خطأ: ' + (e && e.message ? e.message : e));
         startBtn.disabled = false;
       });
-      await client.startCall({ accessToken: ACCESS_TOKEN });
+      await client.startCall({ accessToken: ACCESS_TOKEN, callId: "call_6826a8e6756ae0b04bc9292109c", transport: "gateway" });
     } catch (err) {
       setStatus('حصل خطأ: ' + (err && err.message ? err.message : err));
       startBtn.disabled = false;
