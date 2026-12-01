@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مكالمة اختبار — منطقلي</title>
+<style>
+  body { font-family: sans-serif; background:#0b2545; color:#fff; text-align:center; padding:40px 20px; }
+  h1 { font-size:22px; margin-bottom:10px; }
+  p { color:#cfe3f5; font-size:16px; line-height:1.7; }
+  button { background:#1ca9a0; color:#fff; border:none; border-radius:12px; padding:16px 34px; font-size:19px; margin:14px 6px; cursor:pointer; }
+  button.end { background:#c0392b; display:none; }
+  #status { margin-top:22px; font-size:17px; min-height:28px; }
+</style>
+</head>
+<body>
+<h1>مكالمة اختبار مع وكيل منطقلي</h1>
+<p>دوس «ابدأ المكالمة» واسمح للمتصفح يستخدم المايك.<br>الوكيل هيبدأ هو بالكلام — رد عليه واسأله كأنك عميل.</p>
+<button id="start">ابدأ المكالمة</button>
+<button id="end" class="end">إنهاء المكالمة</button>
+<div id="status">جاهز</div>
+<script src="https://cdn.jsdelivr.net/npm/retell-client-js-sdk@2.0.7/dist/retell-client-js-sdk.umd.min.js"></script>
+<script>
+  const statusEl = document.getElementById('status');
+  const startBtn = document.getElementById('start');
+  const endBtn = document.getElementById('end');
+  const client = new RetellWebClient();
+  client.on('call_started', () => { statusEl.textContent = 'المكالمة شغالة… اتكلم'; startBtn.style.display='none'; endBtn.style.display='inline-block'; });
+  client.on('call_ended', () => { statusEl.textContent = 'المكالمة خلصت'; endBtn.style.display='none'; startBtn.style.display='inline-block'; });
+  client.on('agent_start_talking', () => { statusEl.textContent = 'الوكيل بيتكلم…'; });
+  client.on('agent_stop_talking', () => { statusEl.textContent = 'دورك تتكلم'; });
+  client.on('error', (e) => { statusEl.textContent = 'حصل خطأ: ' + (e && e.message ? e.message : e); });
+  startBtn.onclick = async () => {
+    statusEl.textContent = 'بيتصل…';
+    try { await client.startCall({ accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTYxMTQ0ODUsIm5iZiI6MTc5NjEwNjY4NSwiaWF0IjoxNzk2MTA2Njg1LCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF9mYzZjM2M3MDNlMDRkYzM5Y2NlZWZlODUzYmQiLCJpbnN0IjoiaS0wNDRlOTI4ODc5NjZkOWRkOCJ9.NLYanD1rO6d7hwdNIJLBlKNWn4rQxYTpTS1emaqAONc' }); }
+    catch (e) { statusEl.textContent = 'ما قدرش يبدأ: ' + (e && e.message ? e.message : e); }
+  };
+  endBtn.onclick = () => client.stopCall();
+</script>
+</body>
+</html>
