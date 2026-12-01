@@ -1,62 +1,74 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مكالمة اختبار — منطقلي</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>منطقلي — تجربة صوت الوكيل</title>
 <style>
-  body { font-family: sans-serif; background:#0b2545; color:#fff; text-align:center; padding:40px 20px; }
-  h1 { font-size:22px; margin-bottom:10px; }
-  p { color:#cfe3f5; font-size:16px; line-height:1.7; }
-  button { background:#1ca9a0; color:#fff; border:none; border-radius:12px; padding:16px 34px; font-size:19px; margin:14px 6px; cursor:pointer; }
-  button.end { background:#c0392b; display:none; }
-  #status { margin-top:22px; font-size:17px; min-height:28px; }
+  body { font-family: system-ui, sans-serif; background:#0b1f2a; color:#fff; margin:0; padding:24px; text-align:center; }
+  .card { max-width:420px; margin:40px auto; background:#122f3f; border-radius:16px; padding:28px 20px; }
+  h1 { font-size:20px; margin:0 0 8px; }
+  p { color:#bcd; font-size:14px; line-height:1.8; }
+  button { font-size:17px; padding:12px 28px; border-radius:999px; border:0; cursor:pointer; margin:8px 4px; }
+  #startBtn { background:#19b39b; color:#fff; }
+  #stopBtn { background:#444; color:#fff; display:none; }
+  #status { margin-top:16px; font-size:14px; color:#ffd97a; min-height:24px; }
 </style>
 </head>
 <body>
-<h1>مكالمة اختبار مع وكيل منطقلي</h1>
-<p>دوس «ابدأ المكالمة» واسمح للمتصفح يستخدم المايك.<br>الوكيل هيبدأ هو بالكلام — رد عليه واسأله كأنك عميل.</p>
-<button id="start">ابدأ المكالمة</button>
-<button id="end" class="end">إنهاء المكالمة</button>
-<div id="status">جاهز</div>
-<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.0/dist/livekit-client.umd.min.js"></script>
+<div class="card">
+  <h1>تجربة صوت وكيل منطقلي</h1>
+  <p>دوس «ابدأ المكالمة» واسمح للمتصفح يستخدم الميكروفون، وهتتكلم مع وكيل الاستقبال التجريبي بصوتك. جرّب تسأله عن الحجز والمواعيد واسمع لهجته.</p>
+  <button id="startBtn">ابدأ المكالمة</button>
+  <button id="stopBtn">إنهاء المكالمة</button>
+  <div id="status">جاهز</div>
+</div>
+
+<script src="https://unpkg.com/livekit-client@2.15.0/dist/livekit-client.umd.min.js"></script>
+<script src="https://unpkg.com/eventemitter3@5.0.1/dist/eventemitter3.umd.min.js"></script>
 <script>
-  const statusEl = document.getElementById('status');
-  const startBtn = document.getElementById('start');
-  const endBtn = document.getElementById('end');
-  const TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTYxMjkxODgsIm5iZiI6MTc5NjEyMTM4OCwiaWF0IjoxNzk2MTIxMzg4LCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF9hOTE4MzA0ZTNlNGQyNDZmNmM5ZGFlMmRmMTYiLCJpbnN0IjoiaS0wYWQ3MTU2MDI2OTcwODYxNSJ9.UW4MoITXSDCM0AQLgwmtX2rxLOdxJtXKA48HzjGG_V8';
+  // Aliases the Retell SDK expects
+  window.livekitClient = window.LivekitClient;
+  window.eventemitter3 = window.EventEmitter3;
+</script>
+<script src="https://unpkg.com/retell-client-js-sdk@3.0.4/dist/index.umd.js"></script>
+<script>
+  var ACCESS_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTYxMzUyOTgsIm5iZiI6MTc5NjEyNzQ5OCwiaWF0IjoxNzk2MTI3NDk4LCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF82ODI2YThlNjc1NmFlMGIwNGJjOTI5MjEwOWMiLCJpbnN0IjoiaS0wYTcwMzAwNzdiMzU1ZjI4ZiJ9.bJ7W5UGTV9I0V7YvdDDA00jlcGsF0S3TUG2mJ2BaquU";
+  var statusEl = document.getElementById('status');
+  var startBtn = document.getElementById('startBtn');
+  var stopBtn = document.getElementById('stopBtn');
+  var client = null;
+
   function setStatus(t) { statusEl.textContent = t; }
-  window.addEventListener('error', function(e) { setStatus('خطأ: ' + (e.message || 'غير معروف')); });
-  let room = null;
-  startBtn.onclick = async function() {
-    setStatus('بيتصل…');
+
+  startBtn.addEventListener('click', async function () {
     try {
-      const LK = window.LivekitClient;
-      if (!LK) { setStatus('مكتبة الاتصال ما حملتش — جرب تفتح اللينك في كروم'); return; }
-      room = new LK.Room();
-      room.on(LK.RoomEvent.TrackSubscribed, function(track) {
-        if (track.kind === LK.Track.Kind.Audio) {
-          const el = track.attach();
-          el.style.display = 'none';
-          document.body.appendChild(el);
-          setStatus('الوكيل بيكلمك دلوقتي… رد عليه');
-        }
+      setStatus('بيتصل...');
+      startBtn.disabled = true;
+      client = new retellClientJsSdk.RetellWebClient();
+      client.on('call_started', function () {
+        setStatus('المكالمة شغالة — اتكلم دلوقتي');
+        stopBtn.style.display = 'inline-block';
       });
-      room.on(LK.RoomEvent.Disconnected, function() {
-        setStatus('المكالمة خلصت');
-        endBtn.style.display = 'none';
-        startBtn.style.display = 'inline-block';
+      client.on('call_ended', function () {
+        setStatus('المكالمة انتهت');
+        stopBtn.style.display = 'none';
+        startBtn.disabled = false;
       });
-      await room.connect('wss://retell-ai-4ihahnq7.livekit.cloud', TOKEN);
-      await room.localParticipant.setMicrophoneEnabled(true);
-      setStatus('المكالمة شغالة… الوكيل هيبدأ الكلام');
-      startBtn.style.display = 'none';
-      endBtn.style.display = 'inline-block';
-    } catch (e) {
-      setStatus('ما قدرش يبدأ: ' + (e && e.message ? e.message : e));
+      client.on('error', function (e) {
+        setStatus('حصل خطأ: ' + (e && e.message ? e.message : e));
+        startBtn.disabled = false;
+      });
+      await client.startCall({ accessToken: ACCESS_TOKEN });
+    } catch (err) {
+      setStatus('حصل خطأ: ' + (err && err.message ? err.message : err));
+      startBtn.disabled = false;
     }
-  };
-  endBtn.onclick = function() { if (room) room.disconnect(); };
+  });
+
+  stopBtn.addEventListener('click', function () {
+    if (client) client.stopCall();
+  });
 </script>
 </body>
 </html>
